@@ -1,16 +1,13 @@
-from locale import normalize
 from pathlib import Path
 import pandas as pd
 
 # --------------------------------------------------
-
 # STEP 1: Locate the project root directory
 # --------------------------------------------------
 
 # __file__ gives the location of the current Python file.
 # resolve() converts it into an absolute path.
-# parents[3] moves three directory levels up
-# to locate the project root.
+# parents[3] moves three directory levels up.
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 
@@ -30,7 +27,9 @@ DATASET_DIR = PROJECT_ROOT / "datasets" / "raw" / "kit"
 
 
 def load_vehicle_data():
+
     try:
+
         # Find all CSV files available in the dataset folder.
         # sorted() arranges filenames alphabetically.
 
@@ -125,8 +124,6 @@ def load_vehicle_data():
         # STEP 9: Analyse column data types
         # --------------------------------------------------
 
-        # Display the data type of every column.
-
         print("\n--- Dataset Data Types ---")
         print(df.dtypes)
 
@@ -156,120 +153,142 @@ def load_vehicle_data():
 
         print(fault_percentage.round(2))
 
+        # --------------------------------------------------
+        # STEP 12: Analyse unique vehicles
+        # --------------------------------------------------
+
+        print("\n--- Unique Vehicle IDs ---")
         print(df["vehicle_id"].unique())
+
+        print("\n--- Vehicle Record Counts ---")
         print(df["vehicle_id"].value_counts())
 
+        print("\n--- Total Unique Vehicles ---")
         print(df["vehicle_id"].nunique())
 
         # --------------------------------------------------
-        # STEP 14: Timestamp Analysis
+        # STEP 13: Timestamp Analysis
         # --------------------------------------------------
 
         print("\n--- Timestamp Data Type ---")
         print(df["timestamp"].dtype)
 
         # --------------------------------------------------
-        # STEP 15: Convert Timestamp to Datetime
+        # STEP 14: Convert Timestamp to Datetime
         # --------------------------------------------------
 
-        # Convert timestamp column from string to datetime format using panda.
+        # Convert timestamp column from string to datetime.
+
         df["timestamp"] = pd.to_datetime(df["timestamp"])
 
         # Verify the converted data type.
+
         print("\n--- Converted Timestamp Data Type ---")
         print(df["timestamp"].dtype)
 
         # --------------------------------------------------
-        # STEP 16: Analyse Timestamp Range
+        # STEP 15: Analyse Timestamp Range
         # --------------------------------------------------
 
         # Find the earliest timestamp.
+
         print("\n--- Earliest Timestamp ---")
         print(df["timestamp"].min())
 
         # Find the latest timestamp.
+
         print("\n--- Latest Timestamp ---")
         print(df["timestamp"].max())
 
         # --------------------------------------------------
-        # STEP 17: Calculate Data Collection Duration
+        # STEP 16: Calculate Data Collection Duration
         # --------------------------------------------------
 
         # Calculate the difference between latest and earliest timestamps.
+
         duration = df["timestamp"].max() - df["timestamp"].min()
 
         # Display total data collection duration.
+
         print("\n--- Data Collection Duration ---")
         print(duration)
 
-        df["date"] = df["timestamp"].dt.date
-        print(df.shape[1])
-
         # --------------------------------------------------
-        # STEP 18: Extract Date from Timestamp
+        # STEP 17: Extract Date from Timestamp
         # --------------------------------------------------
 
         # Extract only the date from the timestamp column.
+
         df["date"] = df["timestamp"].dt.date
 
         # Display the newly created date column.
+
         print("\n--- Extracted Date ---")
         print(df["date"].head())
 
         # Display the updated total number of columns.
+
         print("\n--- Total Number of Columns ---")
         print(len(df.columns))
 
         # --------------------------------------------------
-        # STEP 19: Count Vehicle Records Per Day
+        # STEP 18: Count Vehicle Records Per Day
         # --------------------------------------------------
 
         # Count the number of records for each date.
+
         daily_records = df["date"].value_counts()
 
         # Sort dates in chronological order.
+
         daily_records = daily_records.sort_index()
 
         # Display daily record counts.
+
         print("\n--- Vehicle Records Per Day ---")
         print(daily_records)
 
-        vehicle_daily_records = df.groupby(["vehicle_id", "date"]).size()
-
         # --------------------------------------------------
-        # STEP 20: Analyse Records Per Vehicle Per Day
+        # STEP 19: Analyse Records Per Vehicle Per Day
         # --------------------------------------------------
 
         # Group records by vehicle ID and date.
+        # size() counts the number of rows in each group.
+
         vehicle_daily_records = df.groupby(["vehicle_id", "date"]).size()
 
         # Display the record counts.
+
         print("\n--- Records Per Vehicle Per Day ---")
         print(vehicle_daily_records)
 
         # --------------------------------------------------
-        # STEP 21: Convert Grouped Records into DataFrame
+        # STEP 20: Convert Grouped Records into DataFrame
         # --------------------------------------------------
 
         # Convert the grouped Series into a new DataFrame.
+
         daily_vehicle_summary_dataframe = vehicle_daily_records.reset_index(
             name="record_count"
         )
 
         # Display the summary DataFrame.
-        print("\n--- Daily Vehicle Summary Dataset ---")
+
+        print("\n--- Daily Vehicle Summary DataFrame ---")
         print(daily_vehicle_summary_dataframe.head(10))
 
         # Display the total number of columns.
+
         print("\n--- Total Columns ---")
         print(len(daily_vehicle_summary_dataframe.columns))
 
         # --------------------------------------------------
-        # STEP 22: Calculate Total Records for Each Vehicle
+        # STEP 21: Calculate Total Records for Each Vehicle
         # --------------------------------------------------
 
         # Group the daily summary by vehicle ID.
         # Sum the record_count for each vehicle.
+
         vehicle_record_summary_dataframe = (
             daily_vehicle_summary_dataframe.groupby("vehicle_id")["record_count"]
             .sum()
@@ -277,31 +296,39 @@ def load_vehicle_data():
         )
 
         # Display the vehicle record summary.
+
         print("\n--- Total Records Per Vehicle ---")
         print(vehicle_record_summary_dataframe)
 
         # Display the total number of vehicles.
+
         print("\n--- Total Vehicles ---")
         print(len(vehicle_record_summary_dataframe))
-        print(vehicle_record_summary_dataframe.head(10))
 
-        # average daily count
         # --------------------------------------------------
-        # STEP 23: Calculate Average Daily Records Per Vehicle
+        # STEP 22: Calculate Average Daily Records Per Vehicle
         # --------------------------------------------------
-        vehicle_summary_dataframe = vehicle_average_daily_records = (
+
+        # Group daily summaries by vehicle ID.
+        # Calculate the average daily record count.
+
+        vehicle_average_daily_records = (
             daily_vehicle_summary_dataframe.groupby("vehicle_id")["record_count"]
             .mean()
             .reset_index(name="average_daily_records")
         )
+
         # Display the average daily records.
+
         print("\n--- Average Daily Records Per Vehicle ---")
         print(vehicle_average_daily_records)
 
         # --------------------------------------------------
-        # STEP 24: Calculate Maximum Daily Records Per Vehicle
-        # Group daily summary records by vehicle ID.
+        # STEP 23: Calculate Maximum Daily Records Per Vehicle
+        # --------------------------------------------------
+
         # Calculate the maximum daily record count for each vehicle.
+
         vehicle_max_daily_records = (
             daily_vehicle_summary_dataframe.groupby("vehicle_id")["record_count"]
             .max()
@@ -309,15 +336,16 @@ def load_vehicle_data():
         )
 
         # Display the maximum daily records.
+
         print("\n--- Maximum Daily Records Per Vehicle ---")
         print(vehicle_max_daily_records)
 
         # --------------------------------------------------
-        # STEP 25: Calculate Minimum Daily Records Per Vehicle
+        # STEP 24: Calculate Minimum Daily Records Per Vehicle
         # --------------------------------------------------
 
-        # Group daily summary records by vehicle ID.
         # Calculate the minimum daily record count for each vehicle.
+
         vehicle_min_daily_records = (
             daily_vehicle_summary_dataframe.groupby("vehicle_id")["record_count"]
             .min()
@@ -325,63 +353,90 @@ def load_vehicle_data():
         )
 
         # Display the minimum daily records.
+
         print("\n--- Minimum Daily Records Per Vehicle ---")
         print(vehicle_min_daily_records)
 
-        print("\n--- Consolidated Vehicle Summary ---")
-        print(vehicle_summary_dataframe)
-
-        # Display the total number of columns.
-        print("\n--- Total Columns ---")
-        print(len(vehicle_summary_dataframe.columns))
-
         # --------------------------------------------------
-        # STEP 26: Consolidate Vehicle Statistics
+        # STEP 25: Consolidate Vehicle Statistics
         # --------------------------------------------------
 
         # Merge total records with average daily records.
+
         vehicle_summary_dataframe = vehicle_record_summary_dataframe.merge(
             vehicle_average_daily_records, on="vehicle_id"
         )
 
         # Merge maximum daily records.
+
         vehicle_summary_dataframe = vehicle_summary_dataframe.merge(
             vehicle_max_daily_records, on="vehicle_id"
         )
 
         # Merge minimum daily records.
+
         vehicle_summary_dataframe = vehicle_summary_dataframe.merge(
             vehicle_min_daily_records, on="vehicle_id"
         )
 
         # Display the consolidated vehicle summary.
+
         print("\n--- Consolidated Vehicle Summary ---")
         print(vehicle_summary_dataframe)
 
         # Display the total number of columns.
+
         print("\n--- Total Columns ---")
         print(len(vehicle_summary_dataframe.columns))
 
         # --------------------------------------------------
-        # STEP 27: Calculate Vehicle Record Contribution
+        # STEP 26: Calculate Vehicle Record Contribution
         # --------------------------------------------------
 
         # Calculate the total number of records across all vehicles.
+
         total_dataset_records = vehicle_summary_dataframe["total_records"].sum()
 
         # Calculate each vehicle's percentage contribution.
+
         vehicle_summary_dataframe["record_contribution_pct"] = (
             vehicle_summary_dataframe["total_records"] / total_dataset_records
         ) * 100
 
         # Round percentages to two decimal places.
+
         vehicle_summary_dataframe["record_contribution_pct"] = (
             vehicle_summary_dataframe["record_contribution_pct"].round(2)
         )
 
         # Display the updated vehicle summary.
+
         print("\n--- Vehicle Record Contribution ---")
         print(vehicle_summary_dataframe)
+
+        # --------------------------------------------------
+        # STEP 27: Verify Total Vehicle Record Contribution
+        # --------------------------------------------------
+
+        # Calculate the sum of all vehicle contribution percentages.
+
+        total_contribution_percentage = vehicle_summary_dataframe[
+            "record_contribution_pct"
+        ].sum()
+
+        # Display the total contribution percentage.
+
+        print("\n--- Total Record Contribution Percentage ---")
+        print(round(total_contribution_percentage, 2))
+
+        # Return the processed DataFrame.
+
+        return df
+
+    # --------------------------------------------------
+    # EXCEPTION HANDLING
+    # --------------------------------------------------
+
     except FileNotFoundError as error:
         print(f"File Error: {error}")
 
@@ -397,11 +452,11 @@ def load_vehicle_data():
     except Exception as error:
         print(f"Unexpected Error: {error}")
 
-        return None
+    return None
 
 
 # --------------------------------------------------
-# STEP 11: Execute the data loader
+# EXECUTE THE DATA LOADER
 # --------------------------------------------------
 
 if __name__ == "__main__":
