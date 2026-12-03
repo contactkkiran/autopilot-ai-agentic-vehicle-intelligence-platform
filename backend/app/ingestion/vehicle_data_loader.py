@@ -1,3 +1,4 @@
+from optparse import Values
 from pathlib import Path
 import pandas as pd
 
@@ -428,6 +429,30 @@ def load_vehicle_data():
 
         print("\n--- Total Record Contribution Percentage ---")
         print(round(total_contribution_percentage, 2))
+
+        missing_values_count = df.isnull().sum()
+
+        # ---------------------------------------------------------
+        # STEP 28.1: DATA QUALITY VALIDATION - MISSING VALUES
+        # ---------------------------------------------------------
+
+        # Count missing values in each column
+        missing_values_count = df.isnull().sum()
+
+        # Calculate missing value percentage for each column
+        missing_values_percentage = ((missing_values_count / len(df)) * 100).round(2)
+
+        # Create a summary DataFrame
+        missing_values_summary_dataframe = pd.DataFrame(
+            {
+                "column_name": missing_values_count.index,
+                "missing_values": missing_values_count.values,
+                "missing_percentage": missing_values_percentage.values,
+            }
+        )
+
+        print("\n--- Missing Values Validation ---")
+        print(missing_values_summary_dataframe)
 
         # Return the processed DataFrame.
 
