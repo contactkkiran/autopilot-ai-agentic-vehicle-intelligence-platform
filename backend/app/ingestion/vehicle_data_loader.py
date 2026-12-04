@@ -1,6 +1,8 @@
+from locale import D_T_FMT
 from optparse import Values
 from pathlib import Path
 import pandas as pd
+from pandas import DataFrame
 
 # --------------------------------------------------
 # STEP 1: Locate the project root directory
@@ -454,8 +456,107 @@ def load_vehicle_data():
         print("\n--- Missing Values Validation ---")
         print(missing_values_summary_dataframe)
 
-        # Return the processed DataFrame.
+        # ---------------------------------------------------------
+        # ---------------------------------------------------------
+        # STEP 28.2: INVESTIGATE MISSING DTC CODES
+        # ---------------------------------------------------------
 
+        # GROUPBY:
+        # Group all vehicle records based on fault_label.
+        # Select only the dtc_code column from each group.
+
+        dtc_missing_by_fault = (
+            df.groupby("fault_label")["dtc_code"]
+            .apply(lambda column: column.isnull().sum())
+            .reset_index(name="missing_dtc_count")
+        )
+
+        # Count total records for each fault category
+        dtc_missing_summary_dataframe = fault_record_counts = (
+            df.groupby("fault_label").size().reset_index(name="total_records")
+        )
+
+        # Merge the two DataFrames to create a summary of missing DTC codes by fault category
+        dtc_missing_summary_dataframe = dtc_missing_by_fault.merge(
+            fault_record_counts, on="fault_label"
+        )
+        # Calculate missing DTC percentage for each fault category
+        dtc_missing_summary_dataframe["missing_dtc_pct"] = (
+            dtc_missing_by_fault["missing_dtc_count"]
+            / dtc_missing_summary_dataframe["total_records"]
+            * 100
+        ).round(2)
+
+        print("\n--- Missing DTC Codes by Fault Category ---")
+        print(dtc_missing_summary_dataframe)
+        # practice
+        # Display only fault_label and dtc_code columns
+        print(df[["fault_label", "dtc_code"]].head(10))
+        # Group records using fault_label
+        fault_groups = df.groupby("fault_label")
+        print("\n--- Fault Groups ---")
+        print(fault_groups.head(10))
+        # Return the processed DataFrame.
+        print(fault_groups.size())
+
+        # Group by fault category and DTC code
+        dtc_groups = (
+            df.groupby(["fault_label", "dtc_code"])
+            .size()
+            .reset_index(name="dtcrecord_count")
+        )
+        print("\n--- DTC Groups ---")
+        print(dtc_groups)
+
+        # ---------------------------------------------------------
+        # STEP 28.3: INVESTIGATE DTC CODE DISTRIBUTION
+        # ---------------------------------------------------------
+
+        dtc_available_records = df[df["dtc_code"].notna()]
+
+        dtc_groups = (
+            dtc_available_records.groupby(["fault_label", "dtc_code"])
+            .size()
+            .reset_index(name="dtcrecord_count")
+        )
+
+        print("\n--- DTC Groups ---")
+        print(dtc_groups)
+
+        dtc_available_records = df[df["dtc_code"].notna()]
+        print(dtc_available_records.head(10))
+        # create a copy of the available records DataFrame to avoid modifying the original DataFrame
+        newdf = dtc_available_records.copy()
+
+        # ---------------------------------------------------------
+        # STEP 28.4: Sort DTC groups by record count
+        # ---------------------------------------------------------
+        dtc_groups_sorted = dtc_groups.sort_values(
+            by="dtcrecord_count", ascending=False
+        )
+
+        print(dtc_groups_sorted)
+
+        # ---------------------------------------------------------
+        # STEP 28.5: CALCULATE TOTAL DTC RECORDS
+        # ---------------------------------------------------------
+
+        total_dtc_records = dtc_groups_sorted["dtcrecord_count"].sum()
+        print("Total DTC Records:", total_dtc_records)
+
+        # ---------------------------------------------------------
+        # STEP 28.6: CALCULATE DTC DISTRIBUTION PERCENTAGE
+        # ---------------------------------------------------------
+
+        dtc_groups_sorted["dtc_percentage"] = (
+            dtc_groups_sorted["dtcrecord_count"] / total_dtc_records
+        ) * 100
+
+        dtc_groups_sorted["dtc_percentage"] = dtc_groups_sorted["dtc_percentage"].round(
+            2
+        )
+
+        print(dtc_groups_sorted)
         return df
 
     # --------------------------------------------------
@@ -474,7 +575,7 @@ def load_vehicle_data():
     except PermissionError as error:
         print(f"Permission Error: {error}")
 
-    except Exception as error:
+    except Exception as error: 
         print(f"Unexpected Error: {error}")
 
     return None
