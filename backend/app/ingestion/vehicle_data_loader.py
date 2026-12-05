@@ -557,6 +557,62 @@ def load_vehicle_data():
         )
 
         print(dtc_groups_sorted)
+
+        # ---------------------------------------------------------
+        # STEP 28.7: IDENTIFY THE HIGHEST DTC CATEGORY
+        # ---------------------------------------------------------
+
+        highest_dtc_category = dtc_groups_sorted.iloc[0]
+        print("Highest DTC Category:")
+        print(highest_dtc_category)
+
+        # ---------------------------------------------------------
+        # STEP 28.8: DISPLAY HIGHEST DTC CATEGORY
+        # ---------------------------------------------------------
+
+        print("Highest DTC Fault Category:", highest_dtc_category["fault_label"])
+        print("DTC Code:", highest_dtc_category["dtc_code"])
+        print("DTC Record Count:", highest_dtc_category["dtcrecord_count"])
+
+        # ---------------------------------------------------------
+        # STEP 28.9: CHECK UNIQUE FAULT CATEGORIES FOR EACH DTC CODE
+        # ---------------------------------------------------------
+
+        dtc_fault_mapping = (
+            dtc_available_records.groupby("dtc_code")["fault_label"]
+            .nunique()
+            .reset_index(name="unique_fault_count")
+        )
+
+        print(dtc_fault_mapping)
+
+        # ---------------------------------------------------------
+        # STEP 28.10: IDENTIFY MISSING DTC CODES BY FAULT CATEGORY
+        # ---------------------------------------------------------
+
+        missing_dtc_records = df[df["dtc_code"].isna()]
+
+        missing_dtc_groups = (
+            missing_dtc_records.groupby("fault_label")
+            .size()
+            .reset_index(name="missing_dtc_count")
+        )
+
+        print(missing_dtc_groups)
+
+        # ---------------------------------------------------------
+        # STEP 28.11: EXCLUDE NORMAL RECORDS FROM MISSING DTC ANALYSIS
+        # ---------------------------------------------------------
+
+        missing_fault_dtc_records = missing_dtc_records[
+            missing_dtc_records["fault_label"] != "normal"
+        ]
+
+        print(missing_fault_dtc_records["fault_label"].value_counts())
+
+        print(df["fault_label"].value_counts())
+        print(df["fault_label"].value_counts(dropna=False))
+
         return df
 
     # --------------------------------------------------
@@ -575,7 +631,7 @@ def load_vehicle_data():
     except PermissionError as error:
         print(f"Permission Error: {error}")
 
-    except Exception as error: 
+    except Exception as error:
         print(f"Unexpected Error: {error}")
 
     return None
