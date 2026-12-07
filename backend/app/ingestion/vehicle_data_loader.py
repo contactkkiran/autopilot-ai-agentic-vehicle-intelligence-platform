@@ -613,6 +613,19 @@ def load_vehicle_data():
         print(df["fault_label"].value_counts())
         print(df["fault_label"].value_counts(dropna=False))
 
+        # STEP 28.12: VALIDATE MISSING DTC CODES IN FAULT RECORDS
+
+        fault_records = df[df["fault_label"].str.lower() != "normal"]
+
+        missing_dtc = fault_records["dtc_code"].isna() | (
+            fault_records["dtc_code"].astype(str).str.strip() == ""
+        )
+
+        print("Total fault records:", len(fault_records))
+        print("Missing DTC records:", missing_dtc.sum())
+
+        print("\nFault records with missing DTC:")
+        print(fault_records[missing_dtc][["fault_label", "dtc_code"]])
         return df
 
     # --------------------------------------------------
