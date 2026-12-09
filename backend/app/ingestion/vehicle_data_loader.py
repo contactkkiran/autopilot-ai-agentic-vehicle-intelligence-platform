@@ -1,8 +1,10 @@
+from itertools import groupby
 from locale import D_T_FMT
 from optparse import Values
 from pathlib import Path
 import pandas as pd
 from pandas import DataFrame
+from pandas import isna
 
 # --------------------------------------------------
 # STEP 1: Locate the project root directory
@@ -616,7 +618,7 @@ def load_vehicle_data():
         # STEP 28.12: VALIDATE MISSING DTC CODES IN FAULT RECORDS
 
         fault_records = df[df["fault_label"].str.lower() != "normal"]
-
+        fault_records["dtc_code"].isna()
         missing_dtc = fault_records["dtc_code"].isna() | (
             fault_records["dtc_code"].astype(str).str.strip() == ""
         )
@@ -626,6 +628,58 @@ def load_vehicle_data():
 
         print("\nFault records with missing DTC:")
         print(fault_records[missing_dtc][["fault_label", "dtc_code"]])
+
+        # STEP 28.13: ANALYZE DTC DISTRIBUTION BY FAULT LABEL
+
+        dtc_analysis = df.copy()
+
+        dtc_analysis["dtc_code"] = (
+            dtc_analysis["dtc_code"]
+            .fillna("")
+            .astype(str)
+            .str.strip()
+            .replace("", "NO_DTC")
+        )
+
+        print("\nDTC DISTRIBUTION BY FAULT LABEL:")
+
+        dtc_distribution = pd.crosstab(
+            dtc_analysis["fault_label"], dtc_analysis["dtc_code"]
+        )
+
+        print(dtc_distribution)
+
+        # STEP 28.14: MISSING DTC VALIDATION SUMMARY
+
+        total_fault_records = len(fault_records)
+        missing_dtc_count = missing_dtc.sum()
+        records_with_dtc_count = total_fault_records - missing_dtc_count
+
+        print("\nMISSING DTC VALIDATION SUMMARY")
+        print("------------------------------")
+        print(f"Total fault records: {total_fault_records}")
+        print(f"Missing DTC records: {missing_dtc_count}")
+        print(f"Records with DTC: {records_with_dtc_count}")
+
+        if missing_dtc_count == 0:
+            print("DTC Validation Status: PASSED")
+        else:
+            print("DTC Validation Status: REVIEW REQUIRED")
+
+            sensor_columns = [
+                "engine_rpm",
+                "engine_load_pct",
+                "coolant_temp_c",
+                "intake_air_temp_c",
+                "maf_gps",
+                "fuel_rate_lph",
+                "battery_voltage_v",
+                "short_term_fuel_trim_pct",
+                "long_term_fuel_trim_pct",
+                "o2_sensor_v",
+                "misfire_count",
+            ]
+
         return df
 
     # --------------------------------------------------
