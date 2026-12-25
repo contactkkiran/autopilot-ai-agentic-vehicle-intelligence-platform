@@ -2,9 +2,13 @@ from itertools import groupby
 from locale import D_T_FMT
 from optparse import Values
 from pathlib import Path
+import random
+from re import S
+from numpy.random import RandomState
 import pandas as pd
 from pandas import DataFrame
 from pandas import isna
+from sklearn.model_selection import train_test_split
 
 # --------------------------------------------------
 # STEP 1: Locate the project root directory
@@ -640,7 +644,7 @@ def load_vehicle_data():
             .str.strip()
             .replace("", "NO_DTC")
         )
-
+        print(dtc_analysis["dtc_code"].value_counts())
         print("\nDTC DISTRIBUTION BY FAULT LABEL:")
 
         dtc_distribution = pd.crosstab(
@@ -666,19 +670,106 @@ def load_vehicle_data():
         else:
             print("DTC Validation Status: REVIEW REQUIRED")
 
-            sensor_columns = [
-                "engine_rpm",
-                "engine_load_pct",
-                "coolant_temp_c",
-                "intake_air_temp_c",
-                "maf_gps",
-                "fuel_rate_lph",
-                "battery_voltage_v",
-                "short_term_fuel_trim_pct",
-                "long_term_fuel_trim_pct",
-                "o2_sensor_v",
-                "misfire_count",
-            ]
+        # STEP 28.15: SENSOR ANALYSIS BY FAULT LABEL
+
+        # STEP 28.15.1: VERIFY AVAILABLE DATASET COLUMNS
+
+        print("\nAVAILABLE DATASET COLUMNS")
+        print("-------------------------")
+
+        for column in df.columns:
+            print(column)
+
+        # Calculate average sensor readings by fault category
+        # sensor_analysis = df.groupby("fault_label")[sensor_columns].mean().round(2)
+
+        # STEP 28.15: SENSOR ANALYSIS BY FAULT LABEL
+
+        sensor_columns = [
+            "speed_kmh",
+            "engine_rpm",
+            "throttle_pos_pct",
+            "engine_load_pct",
+            "coolant_temp_c",
+            "intake_air_temp_c",
+            "maf_gps",
+            "fuel_rate_lph",
+            "battery_voltage_v",
+            "short_term_fuel_trim_pct",
+            "long_term_fuel_trim_pct",
+            "o2_sensor_v",
+            "misfire_count",
+        ]
+
+        print("\nSensor Analysis by Fault Label")
+        print("-------------------------")
+        for column in df.columns:
+            print(column)
+
+        sensor_analysis = df.groupby("fault_label")[sensor_columns].mean().round(2)
+
+        print("\nSENSOR ANALYSIS BY FAULT LABEL")
+        print("--------------------------------")
+        print(sensor_analysis.to_string())
+
+        # STEP 28.16: SENSOR STATISTICS BY FAULT LABEL
+        sensor_statistics = (
+            df.groupby("fault_label")[sensor_columns]
+            .agg(["min", "max", "mean"])
+            .round(2)
+        )
+
+        print("\nSENSOR STATISTICS BY FAULT LABEL")
+        print("--------------------------------")
+        print(sensor_statistics.to_string())
+
+        # STEP 28.17: IDENTIFY CONSTANT SENSOR COLUMNS
+
+        constant_sensors = df[sensor_columns].nunique()
+        print("\nCONSTANT SENSOR COLUMNS", constant_sensors)
+        print("-----------------------")
+        print(constant_sensors[constant_sensors == 1])
+
+        # STEP 28.18: SENSOR FEATURE VARIATION SUMMARY
+
+        print("\nSENSOR FEATURE VARIATION SUMMARY")
+        print("--------------------------------")
+
+        print(constant_sensors.sort_values())
+
+        # STEP 28.18: SENSOR MISSING-VALUE VALIDATION
+
+        print("\nSENSOR MISSING-VALUE SUMMARY")
+        print("----------------------------")
+        print(df[sensor_columns].isna().sum())
+        print(df["fault_label"])
+
+        # STEP 28.19: PREPARE ML FEATURES AND TARGET
+
+        X = df[sensor_columns]
+        y = df["fault_label"]
+
+        print("\nML FEATURE AND TARGET SUMMARY")
+        print("-----------------------------")
+        print(f"Feature dataset shape: {X.shape}")
+        print(f"Target dataset shape: {y.shape}")
+
+        print("\nTARGET LABEL DISTRIBUTION")
+        print("-------------------------")
+        print(y.value_counts())
+
+        X = X.drop(columns=constant_sensors[constant_sensors == 1].index)
+        print(f"Feature dataset shape after dropping constant sensors: {X.shape}")
+        print(f"Target dataset shape after dropping constant sensors: {y.shape}")
+        print(
+            f"Target label distribution after dropping constant sensors: {y.value_counts()}"
+        )
+        print(X.columns.tolist())
+
+        X_train, X_test, y_train, y_test = train_test_split(
+            X, y, test_size=0.20, random_state=42, stratify=y
+        )
+
 
         return df
 
